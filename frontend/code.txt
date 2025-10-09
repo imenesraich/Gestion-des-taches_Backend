@@ -1,0 +1,372 @@
+import React, { useState,useMemo,useEffect, useContext }  from "react";
+import { MaterialReactTable,MRT_EditActionButtons,MRT_ActionMenuItem, } from 'material-react-table'
+import { autocompleteClasses, Tab } from "@mui/material";
+import { Button, Box ,DialogTitle,
+  DialogContent,
+  DialogActions, } from "@mui/material";
+import { createTheme, useTheme, ThemeProvider, } from "@mui/material/styles";
+import { fr } from "date-fns/locale"; 
+import { formatDistanceToNow } from "date-fns";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
+import { CiExport } from "react-icons/ci";
+import { Edit, Delete } from '@mui/icons-material';
+import MenuItem from "@mui/material/MenuItem";
+import useApi from "./api"; 
+import { authContext } from "../pages/context_provider";
+
+function Table(){
+    const {authToken}= useContext(authContext); 
+    const [tableData, setTableData] = useState([]);
+    const api=useApi();
+    const globalTheme = useTheme(); 
+    const [anchorEl, setAnchorEl] = useState(null);
+    const today = new Date().toISOString();
+    const tableTheme = useMemo(() =>
+    createTheme({
+      palette: {
+        mode: globalTheme.palette.mode, 
+        primary: globalTheme.palette.secondary, 
+        info: {
+          main: "rgb(255,122,0)",
+        },
+        background: {
+          default:
+            globalTheme.palette.mode === "light"
+              ? "rgb(254,255,244)" // light yellow background in light mode
+              : "#000", // pure black in dark mode
+        },
+      },
+      typography: {
+        button: {
+          textTransform: "none", // no uppercase on buttons
+          fontSize: "1.2rem",
+        },
+      },
+      components: {
+        MuiTooltip: {
+          styleOverrides: {
+            tooltip: {
+              fontSize: "1.1rem", // larger tooltip font
+            },
+          },
+        },
+        MuiSwitch: {
+          styleOverrides: {
+            thumb: {
+              color: "pink", // pink switch thumb
+            },
+          },
+        },
+      },
+    }), [globalTheme]
+  ); 
+ 
+  useEffect(() => {
+    const fetchTasks = async () => {
+      try {
+        console.log("Fetching start, authToken=",authToken)
+        const response = await api.get("tasks/"); // your api instance with token
+        console.log("Fetched tasks:", response.data); // check in console
+        setTableData(response.data);
+      } catch (err) {
+        console.error("Error fetching tasks:", err);
+      }
+    };
+
+
+    if (authToken)fetchTasks();
+  }, [authToken]);
+console.log("token after the rendering=", authToken);
+
+  const column = [
+    { accessorKey: "title", header: "Titre",
+        enableSorting: false,
+    //  Cell: ({ row }) => (
+    // <Button onClick={() => sendEmail(row.original.Titre)}>
+    //   Send Email
+    // </Button>
+    //   ),
+     },
+    { accessorKey: "description", header: "Description",  
+        Cell: ({ cell }) => cell.getValue() ?? <em>null</em>,
+    enableSorting: false,},
+    { accessorKey: "status", header: "Status",
+       editVariant: "select",
+       editSelectOptions: ["A faire", "En cours", "Terminée"],
+
+      Cell: ({ cell }) => {
+      const value = cell.getValue();
+      return (
+        <Box
+            sx={(theme) => ({
+              backgroundColor:
+                value === "Basse"
+                  ? "#01A9DB" // light blue for basse
+                  : value === "Moyenne"
+                  ? theme.palette.warning.dark // orange/yellow
+                  : theme.palette.success.dark, // green for Haute
+              borderRadius: "0.25rem",
+              color: "#fff",
+              maxWidth: "9ch",
+              p: "0.25rem",
+              textAlign: "center",
+            })}
+          >
+            {value}
+          </Box>
+        );
+      },
+
+    },
+    { accessorKey: "priorite", header: "Priorité" ,
+      editVariant:"select" ,
+      editSelectOptions:["Basse","Moyenne","Haute" ],
+
+    },
+  
+    { accessorKey: "due_date", header: "Due Date" , align:"right",    sortingFn: "datetime",
+         Cell: ({ cell }) => {
+            cell.getValue() ?? <em>null</em>
+            const date = new Date(cell.getValue());
+            return isNaN(date)
+                ? "—"
+                : formatDistanceToNow(date, { addSuffix: true, locale: fr });
+                },
+    },
+    { accessorKey: "created_at", header: "Date de création" ,
+        enableEditing: false,
+        Edit:()=> null,
+        Cell: ({ cell }) => {
+        const date = new Date(cell.getValue());
+        return isNaN(date)
+            ? "—"
+            : formatDistanceToNow(date, { addSuffix: true, locale: fr });
+         },
+    },
+    { accessorKey: "updated_at", header: "Dernière modification",
+        sortingFn: "datetime",
+        enableEditing: false,
+
+        Cell: ({ cell }) => {
+            const date = new Date(cell.getValue());
+            return isNaN(date) ? "—" : date.toLocaleDateString();
+        },
+     },
+    // { accessorKey: "user", header: "Utilisateur", },
+  ];
+
+
+  const handleExportRows = (rows) => {
+    const doc = new jsPDF();
+    const tableData = rows.map((row) => Object.values(row.original));
+    const tableHeaders = column.map((c) => c.header);
+
+    autoTable(doc, {
+      head: [tableHeaders],
+      body: tableData,
+    });
+
+    doc.save("tasks-export.pdf");
+  };
+
+    return(
+        // <ThemeProvider theme={tableTheme}>
+        <MaterialReactTable columns={column} data={tableData} 
+          enableEditing
+          enableGrouping
+          enableRowSelection
+          enableToolbarInternalActions
+          enableColumnResizing
+          enableColumnOrdering
+          // enableDensityToggle={true}
+          enablePagination={false} enableRowPinning muiTableContainerProps={{
+            sx: {
+              maxHeight: '600px'
+            }
+          }}
+          enableRowDragging layoutMode="grid"
+          enableColumnPinning
+          enableFilters
+          enableRowActions
+          enableFullScreenToggle
+          enableColumnHiding 
+          enableRowDraggin
+          createDisplayMode="modal"
+          editDisplayMode="modal"
+          enableCellActions enableClickToCopy="context-menu"
+          title="Tasks table"
+          initialState={{ pagination: { pageSize: 5, pageIndex: 0 }, 
+          expanded: true
+           }}
+          paginationDisplayMode="pages"  
+          positionToolbarAlertBanner= "bottom"
+          renderCreateRowDialogContent={({ table, row, internalEditComponents }) => (
+          <>
+            <DialogTitle variant="h6">Créer une nouvelle tâche</DialogTitle>
+            <DialogContent
+              sx={{ display: "flex", flexDirection: "column", gap: "1rem" }}
+            >
+              {internalEditComponents}
+            </DialogContent>
+            <DialogActions>
+              <MRT_EditActionButtons variant="text" table={table} row={row} />
+            </DialogActions>
+          </>
+        )}
+
+        // EDIT modal content
+        renderEditRowDialogContent={({ table, row, internalEditComponents }) => (
+          <>
+            <DialogTitle variant="h6">Modifier la tâche</DialogTitle>
+            <DialogContent
+              sx={{ display: "flex", flexDirection: "column", gap: "1rem" }}
+            >
+              {internalEditComponents}
+            </DialogContent>
+            <DialogActions>
+              <MRT_EditActionButtons variant="text" table={table} row={row} />
+            </DialogActions>
+          </>
+        )}
+         renderRowActionMenuItems={({ row, table }) => [
+    <MRT_ActionMenuItem
+      key={`edit-${row.id}`}
+      icon={<Edit />}
+      label="Edit"
+      table={table}
+      onClick={() => table.setEditingRow(row)} // ✅ opens edit dialog
+    />,
+    <MRT_ActionMenuItem
+      key={`delete-${row.id}`}
+      icon={<Delete />}
+      label="Delete"
+      table={table}
+      onClick={async () => {
+        try {
+          const id = row.original.id;
+          await api.delete(`tasks/${id}/`);
+          setTableData(tableData.filter((_, i) => i !== row.index));
+        } catch (err) {
+          console.error(err);
+        }
+      }}
+    />,
+  ]}
+      onCreatingRowSave={async ({ values, table }) => {
+        try {
+          // remove read-only fields before sending
+          const { created_at, updated_at, ...payload } = values;
+          const res = await api.post("tasks/", payload);
+
+          // append the created task
+          setTableData((prev) => [...prev, res.data]);
+        } catch (err) {
+          console.error("Error creating task:", err);
+        }
+        table.setCreatingRow(null);
+      }}
+
+      onEditingRowSave={async ({ values, row, table }) => {
+        try {
+          const today = new Date().toISOString();
+          const id = row.original.id;
+          const payload = { ...values, updated_at: today };
+
+          const res = await api.put(`tasks/${id}/`, payload);
+
+          setTableData((prev) => {
+            const newData = [...prev];
+            newData[row.index] = res.data;
+            return newData;
+          });
+        } catch (err) {
+          console.error("Error updating task:", err);
+        }
+        table.setEditingRow(null);
+      }}
+
+      
+          renderTopToolbarCustomActions={({ table }) => (
+            <Box sx={{ display: "flex", gap: "6px", padding: "8px" , fontSize:"8px"}}>
+              <Button
+                disabled={table.getPrePaginationRowModel().rows.length === 0}
+                onClick={() =>
+                  handleExportRows(table.getPrePaginationRowModel().rows)
+                }
+                startIcon={<CiExport />}
+              >
+                Export All Rows
+              </Button>
+              <Button
+                disabled={table.getRowModel().rows.length === 0}
+                onClick={() => handleExportRows(table.getRowModel().rows)}
+                startIcon={<CiExport />}
+              >
+                Page Rows
+              </Button>
+              <Button
+                disabled={
+                  !table.getIsSomeRowsSelected() && !table.getIsAllRowsSelected()
+                }
+                onClick={() => handleExportRows(table.getSelectedRowModel().rows)}
+                startIcon={<CiExport />}
+              >
+                Export Selected Rows
+              </Button>
+              <Button onClick={() => table.setCreatingRow(true)}>Add Row</Button> 
+            </Box>
+          )}
+       >
+        
+        </MaterialReactTable>
+        // </ThemeProvider>
+    )
+}
+export default Table;
+
+
+
+
+// const [tableData, setTableData] = useState([
+//   {
+//     id: 1,
+//     Titre: "Finish React Project",
+//     description: "Complete the Material React Table implementation",
+//     Status: "Haute",
+//     Priorité: "High",
+//     Date_Creation: "2025-09-28T10:30:00",
+//     due_date: "2025-10-05T23:59:00",
+//     updated_at: "2025-09-28T12:00:00",
+//     User: "Imene"
+//   },
+//   {
+//     id: 2,
+//     Titre: "Write Documentation",
+//     description: "Write documentation for the new API endpoints",
+//     Status: "Moyenne",
+//     Priorité: "Medium",
+//     Date_Creation: "2025-09-27T14:00:00",
+//     due_date: "2025-10-02T18:00:00",
+//     updated_at: "2025-09-28T09:00:00",
+//     User: "Ahmed"
+//   },
+//   {
+//     id: 3,
+//     Titre: "Test Login API",
+//     description: "Test login functionality with JWT tokens",
+//     Status: "Basse",
+//     Priorité: "Low",
+//     Date_Creation: "2025-09-26T09:30:00",
+//     due_date: "2025-10-01T12:00:00",
+//     updated_at: "2025-09-27T16:00:00",
+//     User: "Sara"
+//   }
+// ]);
+
+
+// useEffect(() => {
+//   axios.get('http://127.0.0.1:9982/api/tasks/')
+//     .then((res) => setTableData(res.data))
+//     .catch((err) => console.error(err));
+// }, []);

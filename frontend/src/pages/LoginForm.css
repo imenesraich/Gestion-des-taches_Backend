@@ -1,0 +1,154 @@
+/* Main wrapper: split screen */
+.wrapper {
+  display: flex;
+  min-height: 100vh;
+  background: #ffffff;
+  background: 
+}
+
+/* Left side (image) */
+.left-side {
+  flex: 1;
+  background-size: cover;
+  padding: 0px 15px;
+  border-radius: 25px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  width: 100%;
+  
+}
+
+/* Right side (form) */
+.right-side {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px;
+}
+
+/* Form card */
+.right-side form {
+  background: #ffffff; 
+  padding: 40px 30px;
+  width: 100%;
+  max-width: 400px;
+}
+
+/* Title */
+.right-side form h1 {
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 24px;
+  color: #000000;
+}
+.right-side form h3 {
+  text-align: center;
+  margin-bottom: 30px;
+  font-size: 12px;
+  color: #948B8B;
+}
+
+/* Input container */
+.input-box {
+  display: flex;
+  align-items: center;
+  border: 1px solid #ddd;
+  border-radius: 16px;
+  padding: 12px;
+  margin: 15px 0px ;
+  background: #F0F0F0;
+  transition: border-color 0.3s ease;
+}
+.right-side form p {
+  margin: 0;
+  font-size: 12px;
+  color: #000000;
+}
+.right-side form .error{
+  color: #ff0606ff;
+  font-weight: bold;
+  margin: 5px;
+  
+}
+.input-box:hover {
+  border-color: #007FF3;
+}
+
+.input-box svg {
+  font-size: 16px;
+  margin-right: 10px;
+  color: #666666;
+}
+
+.input-box input {
+  border: none;
+  outline: none;
+  flex: 1;
+  font-size: 12px;
+  background: transparent;
+  color: #213547;
+}
+
+/* Remember + forgot password */
+.remeber-forget {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  margin-bottom: 20px;
+}
+
+.remeber-forget a {
+  color: #007FF3;
+  font-weight: 500;
+}
+
+/* Button */
+button {
+  width: 100%;
+  background: #007FF3;
+  color: #fff;
+  border: none;
+  padding: 12px;
+  font-size: 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+button:hover {
+  background: #005FCC;
+}
+
+/* Register link */
+.register-link {
+  text-align: center;
+  margin-top: 20px;
+  font-size: 12px;
+}
+
+.register-link p {
+  margin: 0;
+  color: #555;
+}
+
+.register-link a {
+  color: #007FF3;
+  font-weight: 600;
+}
+
+/* Responsive: stack on small screens */
+@media (max-width: 768px) {
+  .wrapper {
+    flex-direction: column;
+    ackground-color: #f5f5f5;
+  }
+
+  .left-side {
+   display: none;
+  }
+  .right-side form{
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  }
+}
